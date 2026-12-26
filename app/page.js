@@ -44,6 +44,24 @@ const categories = ["Medical Knowledge", "Bodybuilding", "Reggie Food", "Sicknes
 const nav = [["Home", "home"], ["About", "about"], ["Blog", "blog"], ["Services", "services"], ["Trainers", "trainers"]];
 const src = name => "/images/" + name + ".jpg";
 
+function CountUp({ value }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setCount(value); return; }
+    let frame;
+    let start;
+    const tick = time => {
+      if (start === undefined) start = time;
+      const progress = Math.min((time - start) / 1800, 1);
+      setCount(Math.round(value * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <strong aria-label={value + "+"}><span aria-hidden="true">{count}+</span></strong>;
+}
+
 function SectionTitle({ eyebrow, title, children }) {
   return <div className="section-title">{eyebrow && <span className="eyebrow">{eyebrow}</span>}<h2>{title}</h2><p>{children}</p></div>;
 }
@@ -162,9 +180,9 @@ export default function Home() {
             <div className="hero-kicker"><span /> Unleash Your Potential</div>
             <h1>Once you start<br /><span>EXERCISING</span><br />Never Stop</h1>
             <p>As soon as you start using our advanced training methodologies, you will see how effective and transformative they are. Start your journey to a healthier you today.</p>
-            <div className="stats"><div><strong>500+</strong><small>Members</small></div><i /><div><strong>50+</strong><small>Trainers</small></div></div>
+            <div className="stats"><div><CountUp value={500} /><small>Members</small></div><i /><div><CountUp value={50} /><small>Trainers</small></div></div>
           </div>
-          <div className="hero-art"><img className="hero-main-art" src="/images/hero-art-clean.png" alt="Athlete jumping against a purple fitness graphic" />
+          <div className="hero-art"><div className="hero-shield" aria-hidden="true" /><img className="hero-main-art" src="/images/hero-athlete-fixed.png" alt="Athlete jumping against a purple fitness graphic" />
             <button className="hero-guarantee" onClick={() => showInfo("100% Guaranteed", "Our team is committed to supporting your fitness goals with personalized guidance.")}><span aria-hidden="true">💪</span><div><strong>100%</strong><small>Guaranteed</small></div></button></div>
         </div>
       </section>
@@ -225,9 +243,15 @@ export default function Home() {
       <section id="trainers" className="container trainers-section">
         <SectionTitle title="Our Trainers">Dedicated to helping you achieve your fitness goals with personalized guidance and motivation.</SectionTitle>
         <div className="trainer-grid">
-          {trainers.map(trainer => <button key={trainer.name} className="trainer-card" onClick={() => openDialog({ type: "trainer", title: trainer.name, category: trainer.role, text: "Get personalized guidance and motivation from our " + trainer.role.toLowerCase() + ". Request a bespoke call to discuss your goals." })}>
-            <img src={src(trainer.image)} alt="" /><span className="sr-only">{trainer.name}, {trainer.role}</span>
-          </button>)}
+          {trainers.map(trainer => {
+            const openTrainer = () => openDialog({ type: "trainer", title: trainer.name, category: trainer.role, text: "Get personalized guidance and motivation from our " + trainer.role.toLowerCase() + ". Request a bespoke call to discuss your goals." });
+            return <div key={trainer.name} className="trainer-card">
+              <button className="trainer-portrait" aria-label={"Meet " + trainer.name} onClick={openTrainer}>
+                <img src={"/images/portrait-" + trainer.image.replace("trainer-", "") + ".png"} alt="" />
+              </button>
+              <button className="trainer-label" onClick={openTrainer}><strong>{trainer.name}</strong><span>{trainer.role}</span></button>
+            </div>;
+          })}
         </div>
       </section>
 
