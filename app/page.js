@@ -86,6 +86,52 @@ export default function Home() {
     } catch { document.documentElement.dataset.theme = "light"; }
   }, []);
 
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches || !("IntersectionObserver" in window)) return;
+
+    const targets = [...document.querySelectorAll(
+      ".section-title, .facility-card, .about-section, .service-card, .club-section, " +
+      ".trainer-card, .review-card, .blog-heading, .feature-article, .blog-text, " +
+      ".runner-article, .training-article, .category-card, .footer"
+    )];
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.dataset.scrollReveal = "visible";
+        observer.unobserve(entry.target);
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0 });
+
+    targets.forEach(target => {
+      if (target.getBoundingClientRect().top < window.innerHeight * 0.92) return;
+      const siblings = [...target.parentElement.children].filter(el => el.classList.contains(target.classList[0]));
+      const index = Math.max(0, siblings.indexOf(target));
+      const feature = target.matches(".about-section, .club-section");
+      const heading = target.matches(".section-title, .blog-heading");
+      target.dataset.revealStyle = feature ? (target.matches(".about-section") ? "left" : "right") :
+        heading ? "heading" : index % 2 ? "right-card" : "left-card";
+      target.style.setProperty("--scroll-delay", Math.min(index % 4, 3) * 65 + "ms");
+      target.dataset.scrollReveal = "pending";
+      observer.observe(target);
+    });
+
+    const reset = () => {
+      observer.disconnect();
+      targets.forEach(target => {
+        delete target.dataset.scrollReveal;
+        delete target.dataset.revealStyle;
+        target.style.removeProperty("--scroll-delay");
+      });
+    };
+    const onMotionChange = () => { if (motion.matches) reset(); };
+    motion.addEventListener("change", onMotionChange);
+    return () => {
+      reset();
+      motion.removeEventListener("change", onMotionChange);
+    };
+  }, []);
+
   function toggleTheme(event) {
     const next = theme === "light" ? "dark" : "light";
     const rect = event.currentTarget.getBoundingClientRect();
